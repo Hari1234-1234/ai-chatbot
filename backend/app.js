@@ -6,6 +6,8 @@ const documentRoutes = require("./routes/documentRoutes");
 const embeddingRoutes = require("./routes/embeddingRoutes");
 const searchRoutes = require("./routes/searchRoutes");
 const chatRoutes = require("./routes/chatRoutes");
+const driveRoutes = require("./routes/driveRoutes");
+const weatherRoutes = require("./routes/weatherRoutes");
 
 const app = express();
 
@@ -33,4 +35,6 @@ app.use("/api/documents", documentRoutes);
 app.use("/api/embeddings", embeddingRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/drive", driveRoutes);
+app.use("/api/weather", weatherRoutes);
 module.exports = app;

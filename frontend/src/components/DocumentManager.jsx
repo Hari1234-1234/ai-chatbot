@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  getGoogleDriveAuthUrl,
+  searchDriveFiles,
+  importDriveFile,
+} from "../api/driveApi";
 
 import { uploadDocument, getMyDocuments } from "../api/documentApi";
 
@@ -23,6 +28,12 @@ const DocumentManager = () => {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [connectingDrive, setConnectingDrive] = useState(false);
+
+  const [driveQuery, setDriveQuery] = useState("");
+  const [driveFiles, setDriveFiles] = useState([]);
+  const [searchingDrive, setSearchingDrive] = useState(false);
+  const [importingFileId, setImportingFileId] = useState(null);
 
   // Fetch documents when the component loads.
   const fetchDocuments = async () => {
@@ -75,6 +86,65 @@ const DocumentManager = () => {
     }
 
     setSelectedFile(file);
+  };
+
+  const handleConnectGoogleDrive = async () => {
+    try {
+      setConnectingDrive(true);
+      setError("");
+
+      const authUrl = await getGoogleDriveAuthUrl();
+      window.location.assign(authUrl);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to start Google Drive connection",
+      );
+      setConnectingDrive(false);
+    }
+  };
+
+  const handleSearchDrive = async (event) => {
+    event.preventDefault();
+
+    if (!driveQuery.trim()) {
+      setError("Enter a filename to search Google Drive");
+      return;
+    }
+
+    try {
+      setSearchingDrive(true);
+      setError("");
+      setDriveFiles([]);
+
+      const response = await searchDriveFiles(driveQuery.trim());
+      setDriveFiles(response.files || []);
+
+      if (!response.files?.length) {
+        setSuccess("No matching PDF or DOCX files found");
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Google Drive search failed");
+    } finally {
+      setSearchingDrive(false);
+    }
+  };
+
+  const handleImportDriveFile = async (file) => {
+    try {
+      setImportingFileId(file.id);
+      setError("");
+      setSuccess("");
+
+      const response = await importDriveFile(file.id);
+      setSuccess(response.message || `${file.name} imported successfully`);
+
+      await fetchDocuments();
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not import this file");
+    } finally {
+      setImportingFileId(null);
+    }
   };
 
   const handleFileChange = (event) => {
@@ -280,6 +350,53 @@ const DocumentManager = () => {
         {success && (
           <div className="document-alert success-alert" role="status">
             {success}
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={handleConnectGoogleDrive}
+          disabled={connectingDrive}
+        >
+          {connectingDrive ? "Connecting..." : "Connect Google Drive"}
+        </button>
+        <form onSubmit={handleSearchDrive} className="drive-search">
+          <input
+            type="search"
+            value={driveQuery}
+            onChange={(event) => setDriveQuery(event.target.value)}
+            placeholder="Search Google Drive by filename"
+            aria-label="Search Google Drive by filename"
+          />
+
+          <button
+            type="submit"
+            className="btn-secondary"
+            disabled={searchingDrive}
+          >
+            {searchingDrive ? "Searching..." : "Search Drive"}
+          </button>
+        </form>
+
+        {driveFiles.length > 0 && (
+          <div className="drive-results">
+            <h3>Google Drive results</h3>
+
+            {driveFiles.map((file) => (
+              <div className="drive-result" key={file.id}>
+                <span>{file.name}</span>
+
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => handleImportDriveFile(file)}
+                  disabled={importingFileId !== null}
+                >
+                  {importingFileId === file.id ? "Importing..." : "Import"}
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>

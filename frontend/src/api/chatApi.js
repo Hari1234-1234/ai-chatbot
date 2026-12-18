@@ -39,3 +39,21 @@ export const deleteConversation = async (conversationId) => {
 
   return response.data;
 };
+
+export const getWeather = async (
+  city,
+  type = "current",
+  days = 3,
+  question = "",
+  conversationId = null,
+) => {
+  const response = await axiosInstance.post("/weather", {
+    city,
+    type,
+    days,
+    question,
+    conversationId,
+  });
+
+  return response.data;
+};

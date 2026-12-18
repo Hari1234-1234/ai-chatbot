@@ -1,4 +1,6 @@
 require("dotenv").config();
+const weatherMcpClient = require("./services/weatherMcpClient");
+const driveMcpClient = require("./services/driveMcpClient");
 
 const app = require("./app");
 const prisma = require("./config/db");
@@ -9,6 +11,17 @@ const PORT = process.env.PORT || 4200;
 const startServer = async () => {
   try {
     await prisma.$connect();
+    try {
+      await driveMcpClient.connectDriveMcp();
+    } catch (error) {
+      console.error("Drive MCP connection failed:", error.message);
+    }
+
+    try {
+      await weatherMcpClient.connectWeatherMcp();
+    } catch (error) {
+      console.error("Weather MCP connection failed:", error.message);
+    }
 
     console.log("PostgreSQL database connected successfully");
 

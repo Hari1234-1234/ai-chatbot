@@ -8,6 +8,7 @@ import {
   getConversations,
   getConversationMessages,
   deleteConversation,
+  getWeather,
 } from "../api/chatApi";
 
 import ChatWindow from "../components/ChatWindow";
@@ -132,7 +133,9 @@ const Chat = () => {
 
       const conversation = response.conversation;
 
-      setDocumentId(String(conversation.documentId));
+      setDocumentId(
+        conversation.documentId == null ? "" : String(conversation.documentId),
+      );
 
       setMessages(conversation.messages || []);
     } catch (error) {
@@ -257,12 +260,29 @@ const Chat = () => {
   // SEND QUESTION TO BACKEND
   // ===================================
 
+  const getWeatherCity = (text) => {
+    const match = text.match(/\b(?:in|for|at)\s+(.+?)(?:\?|$)/i);
+    return match?.[1]?.trim().replace(/[.!]+$/, "") || "";
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
     const trimmedQuestion = question.trim();
 
-    if (!documentId) {
+    const isWeatherQuestion =
+      /\b(weather|temperature|forecast|rain|humidity|wind)\b/i.test(
+        trimmedQuestion,
+      );
+
+    const city = getWeatherCity(trimmedQuestion);
+
+    if (isWeatherQuestion && !city) {
+      setError("Please include a city, for example: weather in London.");
+      return;
+    }
+
+    if (!isWeatherQuestion && !documentId) {
       setError("Please select a document");
       return;
     }
@@ -287,6 +307,33 @@ const Chat = () => {
 
     try {
       // Send question with existing conversation ID.
+
+      if (isWeatherQuestion) {
+        const wantsForecast = /\b(forecast|tomorrow|next week)\b/i.test(
+          trimmedQuestion,
+        );
+
+        const weatherResponse = await getWeather(
+          city,
+          wantsForecast ? "forecast" : "current",
+          3,
+          trimmedQuestion,
+          activeConversationId,
+        );
+
+        setActiveConversationId(weatherResponse.conversationId);
+
+        setMessages((previousMessages) => [
+          ...previousMessages,
+          {
+            role: "assistant",
+            content: weatherResponse.answer,
+          },
+        ]);
+
+        await refreshConversations();
+        return;
+      }
       const response = await sendChatMessage(
         Number(documentId),
         trimmedQuestion,
@@ -365,8 +412,8 @@ const Chat = () => {
           </span>
           <h2>No documents yet</h2>
           <p>
-            Upload a PDF or DOCX first, then come back to ask questions about
-            it.
+            You can ask about the weather now, or upload a PDF or DOCX to ask
+            about a document.
           </p>
           <Link to="/dashboard" className="chat-empty-link">
             Go to my documents
@@ -412,8 +459,11 @@ const Chat = () => {
           </>
         ) : (
           <>
-            <h2>Choose a document to begin</h2>
-            <p>Pick one from the list above, then ask your question.</p>
+            <h2>Ask a question</h2>
+            <p>
+              Choose a document for document questions, or ask about the weather
+              in a city.
+            </p>
           </>
         )}
       </div>
@@ -495,14 +545,10 @@ const Chat = () => {
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={
-              documentId
-                ? "Ask something about your document..."
-                : "Select a document to start asking questions"
-            }
+            placeholder="Ask about a document, or ask for weather in a city..."
             aria-label="Your question"
             rows={2}
-            disabled={!documentId || loading}
+            disabled={loading}
           />
 
           {/* Microphone Button */}
@@ -510,7 +556,7 @@ const Chat = () => {
             type="button"
             className={`mic-button ${isListening ? "listening" : ""}`}
             onClick={isListening ? stopListening : startListening}
-            disabled={!documentId || loading}
+            disabled={loading}
             title={isListening ? "Stop recording" : "Start voice input"}
             aria-label={isListening ? "Stop recording" : "Start voice input"}
           >
@@ -547,10 +593,7 @@ const Chat = () => {
           </button>
 
           {/* Send Button */}
-          <button
-            type="submit"
-            disabled={!documentId || !question.trim() || loading}
-          >
+          <button type="submit" disabled={!question.trim() || loading}>
             {loading ? "Thinking..." : "Send"}
           </button>
         </form>
