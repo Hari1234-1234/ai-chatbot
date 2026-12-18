@@ -49,7 +49,31 @@ const DocumentManager = () => {
   };
 
   useEffect(() => {
-    fetchDocuments();
+    let cancelled = false;
+
+    const loadInitialDocuments = async () => {
+      try {
+        const response = await getMyDocuments();
+
+        if (!cancelled) {
+          setDocuments(response.documents || []);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Unable to load documents");
+        }
+      } finally {
+        if (!cancelled) {
+          setFetching(false);
+        }
+      }
+    };
+
+    loadInitialDocuments();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const clearInput = () => {

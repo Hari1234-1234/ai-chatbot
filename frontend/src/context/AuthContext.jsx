@@ -1,6 +1,5 @@
-import { createContext, useContext, useState } from "react";
-
-const AuthContext = createContext(null);
+import { useState } from "react";
+import { AuthContext } from "./authContext";
 
 // AuthProvider makes authentication information available
 // to all components inside the application.
@@ -24,7 +23,7 @@ export const AuthProvider = ({ children }) => {
     setToken(authToken);
   };
 
-  // Clear authentication information during logout.
+  // Clear authentication information during   logout.
   const logout = () => {
     localStorage.removeItem("user");
     localStorage.removeItem("token");
@@ -48,7 +47,3 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-// Custom hook to access authentication information.
-export const useAuth = () => {
-  return useContext(AuthContext);
-};
