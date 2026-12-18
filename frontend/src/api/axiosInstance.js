@@ -2,7 +2,7 @@ import axios from "axios";
 
 // Create one reusable Axios instance for backend API calls.
 const axiosInstance = axios.create({
-  baseURL: "http://localhost:4200/api",
+  baseURL: import.meta.env.VITE_API_URL || "http://localhost:4200/api",
   withCredentials: true,
 });
 
