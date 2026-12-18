@@ -115,7 +115,7 @@ serveStdio(() => {
         });
 
         // MCP tool results are returned as content blocks. JSON text keeps the
-        // file metadata easy for the Express controller to parse and return.
+        // file metadata easy for the Express
         return {
           content: [
             {
